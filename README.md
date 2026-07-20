@@ -213,7 +213,7 @@ python amr_optimized_psk_qam.py
 This is the script that actually builds the cascade. It trains/loads:
 
 - the same **4 optimized generalists** (`BASELINE_CONFIGS`, identical to §3/§4), and
-- the **2 selected specialists** (`BOOSTER_CONFIGS`): `Imp_LSTM_2ch_-20` (BiLSTM, PI, floor −20 dB — accuracy-first) and `Imp_PETCGDNN_2ch_-10` (improved PETCGDNN, raw I/Q, floor −10 dB — efficiency-first),
+- the **2 selected specialists** (`BOOSTER_CONFIGS`): `Imp_LSTM_2ch_-20` (BiLSTM, raw I/Q, floor −20 dB — accuracy-first) and `Imp_PETCGDNN_2ch_-10` (improved PETCGDNN, raw I/Q, floor −10 dB — efficiency-first),
 
 then pairs **every generalist with every specialist** (4 × 2 = **8 cascade pairings**) using a hard gate:
 
