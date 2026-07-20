@@ -108,7 +108,7 @@ X_PI  = np.stack([I, Q, Amp, Phase], axis=2)   # 2-channel → 4-channel
 **3. Specialist-Augmented Cascade** (`amr_specialist_evaluation.py`): a 24-class generalist's own arg-max decides whether a frame is "hard" (i.e. lands in the 11-class PSK/QAM/OQPSK subset `K′`). If so, an 11-class specialist is consulted and its posterior is blended in with a grid-searched weight `B`; otherwise the generalist's own decision stands untouched. This is the hard-gated, normalization-preserving fusion of the paper (Eq. 14–16), evaluated here as the arg-max decision rather than a fully renormalized probability vector (the two are equivalent for MAP decoding — see [Notes for exact reproduction](#notes-for-exact-reproduction)).
 
 **4. Two selected specialists** (also hard-coded in `amr_specialist_evaluation.py` / `EfficiencyReport.py`):
-- **Accuracy-first: BiLSTM**, PI input, trained on `[-20, +30]` dB — the larger, more accurate expert.
+- **Accuracy-first: BiLSTM**, raw I/Q, trained on `[-20, +30]` dB — the larger, more accurate expert.
 - **Efficiency-first: improved PETCGDNN**, raw I/Q, trained on `[-10, +30]` dB — 8.6× fewer parameters, 5.0× lower latency, essentially equivalent accuracy.
 
 ## Script reference
@@ -121,8 +121,8 @@ Trains all five generalist backbones — **LSTM** (2×128, unidirectional), **GR
 
 | Ensemble name in code | Architectures (by the code's hard-coded indices) |
 |---|---|
-| `Top2_LSTM_MCLDNN` | LSTM + MCLDNN |
-| `Top3_LSTM_MCLDNN_PETCGDNN` | LSTM + MCLDNN + PETCGDNN |
+| `Top2_LSTM_MCLDNN` | LSTM + GRU |
+| `Top3_LSTM_MCLDNN_PETCGDNN` | LSTM + MCLDNN + GRU |
 | `All4_Without_CNN` | LSTM + MCLDNN + PETCGDNN + GRU |
 | `All5_With_CNN` | LSTM + MCLDNN + PETCGDNN + GRU + CNN |
 
@@ -162,7 +162,7 @@ Like the baseline scripts, it also assembles Top-2/Top-3/All-4/All-5 bagged comb
 |---|---|---|
 | Input channels | 2 | 4 |
 | Training floors swept | `[-20, -14, -10]` dB | `[-20, -14, -10]` dB |
-| Max epochs / patience | 100 / 35 | 100 / 35 |
+| Max epochs / patience | 100 / 15 | 100 / 15 |
 | Checkpointing | caches `.pth` per arch/seed/floor | same |
 | Results dir | `results_data_boostingI2_std/` | `results_data_boostingI4_std/` |
 
@@ -180,7 +180,7 @@ Instead of sweeping every floor/channel combination, this trains (or loads cache
 ```python
 BASELINE_CONFIGS = [
     ("LSTM_4ch_-14",     "LSTM",     4, -14),
-    ("MCLDNN_4ch_-10",   "MCLDNN",   4, -10),
+    ("MCLDNN_4ch_-10",   "MCLDNN",   4, -14),
     ("PETCGDNN_4ch_-20", "PETCGDNN", 4, -20),
     ("GRU_4ch_-20",      "GRU",      4, -20),
 ]
@@ -213,7 +213,7 @@ python amr_optimized_psk_qam.py
 This is the script that actually builds the cascade. It trains/loads:
 
 - the same **4 optimized generalists** (`BASELINE_CONFIGS`, identical to §3/§4), and
-- the **2 selected specialists** (`BOOSTER_CONFIGS`): `Imp_LSTM_4ch_-20` (BiLSTM, PI, floor −20 dB — accuracy-first) and `Imp_PETCGDNN_2ch_-10` (improved PETCGDNN, raw I/Q, floor −10 dB — efficiency-first),
+- the **2 selected specialists** (`BOOSTER_CONFIGS`): `Imp_LSTM_2ch_-20` (BiLSTM, PI, floor −20 dB — accuracy-first) and `Imp_PETCGDNN_2ch_-10` (improved PETCGDNN, raw I/Q, floor −10 dB — efficiency-first),
 
 then pairs **every generalist with every specialist** (4 × 2 = **8 cascade pairings**) using a hard gate:
 
@@ -341,12 +341,12 @@ A few implementation details worth knowing if you're matching numbers back to sp
 
 | Script | Max epochs | Patience | Best-model criterion | LR schedule |
 |---|---|---|---|---|
-| `Bagging_NoPI_std.py` | 120 | 15 | max val accuracy | ReduceLROnPlateau (×0.5, patience 5, floor 1e-6) |
-| `Bagging_PI_std.py` | 150 | 25 | max val accuracy | ReduceLROnPlateau (same) |
-| `Boosting_NoPI_std.py` / `Boosting_PI_std.py` | 100 | 35 | max val accuracy | ReduceLROnPlateau (same) |
-| `amr_optimized_bagging.py` | 150 | 25 | max val accuracy | ReduceLROnPlateau (same) |
-| `amr_optimized_psk_qam.py` | 100 | 15 | min val loss | fixed (no scheduler) |
-| `amr_specialist_evaluation.py` | 250 | 15 | min val loss | fixed (no scheduler) |
+| `Bagging_NoPI_std.py` | 150 | 15 | max val accuracy | ReduceLROnPlateau (×0.5, patience 5, floor 1e-6) |
+| `Bagging_PI_std.py` | 150 | 15 | max val accuracy | ReduceLROnPlateau (same) |
+| `Boosting_NoPI_std.py` / `Boosting_PI_std.py` | 100 | 15 | max val accuracy | ReduceLROnPlateau (same) |
+| `amr_optimized_bagging.py` | 150 | 15 | max val accuracy | ReduceLROnPlateau (same) |
+| `amr_optimized_psk_qam.py` | 150 | 15 | min val loss | fixed (no scheduler) |
+| `amr_specialist_evaluation.py` | 150 | 15 | min val loss | fixed (no scheduler) |
 
 ## Citation
 
