@@ -131,7 +131,7 @@ It also computes, per model and per ensemble: the full accuracy-vs-SNR curve, ra
 | | `Bagging_NoPI_std.py` | `Bagging_PI_std.py` |
 |---|---|---|
 | Input channels | 2 (raw I/Q) | 4 (I/Q/Amp/Phase) |
-| Training floors swept | `[-10]` dB (as shipped) | `[-20, -14, -10]` dB |
+| Training floors swept | `[-20, -14, -10]` dB (as shipped) | `[-20, -14, -10]` dB |
 | Max epochs / patience | 120 / 15 | 150 / 25 |
 | Checkpointing | retrains every run | caches `.pth` per arch/seed/floor, skips if present |
 | Results dir | `results_data_voting_comprehensive_I2_std/` | `results_data_voting_comprehensive_I4_std/` |
